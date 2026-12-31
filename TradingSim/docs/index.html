@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<body>
+    <input type="text" id="usernameInput" placeholder="Enter username here...">
+    <input type="text" id="passwordInput" placeholder="Enter password here...">
+    <button id="createUserButton">Create User...</button>
+    <script>
+        const url = "[PLACEHOLDER URL]";
+        document.getElementById("createUserButton").addEventListener("click", async () => {
+            const username = document.getElementById("usernameInput").value || "";
+            const password = document.getElementById("passwordInput").value || "";
+
+            if(username == "" || password == ""){
+                throw new Error("Incomplete account information. Username and password both needed");
+                return;
+            }
+
+            fetch(`${url}/createUser`, {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({username, password})
+            })
+            .then(response => {
+                if(!response.ok){
+                    throw new Error(`Something went wrong when creating a user: ${response.status}`)
+                    return
+                }
+                return response.json()
+            })
+            .then(data => {
+                console.log(data)
+            })
+            .catch(err => {
+                console.error(`Something went wrong when creating a user: ${err}`)
+            }) 
+        })
+    </script>
+</body>
+</html>
