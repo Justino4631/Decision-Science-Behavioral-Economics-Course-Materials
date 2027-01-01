@@ -4,8 +4,8 @@ import datetime
 import random
 
 cred = credentials.Certificate("finance-simulation-4784a-firebase-adminsdk-fbsvc-1e1c419ff3.json")
-firebase_admin.initialize_app(cred)
-db = firestore.client()
+stocks_app = firebase_admin.initialize_app(cred, name="stocks-app")  # Maybe refactor later to only use 1 app
+db = firestore.client(app=stocks_app)
 
 STOCK_INFO = {
     "AETH": {
@@ -83,59 +83,59 @@ STOCK_INFO = {
 def init_stocks_in_firebase():
     for symbol, information in STOCK_INFO.items():
         doc_ref = db.collection("stocks").document(symbol)
-        
+
         doc_ref.set({
             "name": information["name"],
             "description": information["description"],
-            "currentPrice": information['currentPrice'],
-            "priceHistory": information['priceHistory'],
-            "notableEvents": information['notableEvents']
+            "currentPrice": information["currentPrice"],
+            "priceHistory": information["priceHistory"],
+            "notableEvents": information["notableEvents"],
         })
 
 def push_to_firebase(stock_info: dict[str, dict]):
     for symbol, information in stock_info.items():
         doc_ref = db.collection("stocks").document(symbol)
-        
+
         doc_ref.set({
             "name": information["name"],
             "description": information["description"],
-            "currentPrice": information['currentPrice'],
-            "priceHistory": information['priceHistory'],
-            "notableEvents": information["notableEvents"]
+            "currentPrice": information["currentPrice"],
+            "priceHistory": information["priceHistory"],
+            "notableEvents": information["notableEvents"],
         })
 
 def get_stock_info() -> dict[str, dict]:
     docs = db.collection("stocks").stream()
     return {doc.id: (doc.to_dict() or {}) for doc in docs}
-    
+
 def update_stock_prices(event_chance: float = 0.01, max_history: int = 200):
     stocks = get_stock_info() or STOCK_INFO
     now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-    
+
     for symbol, info in stocks.items():
         price = float(info.get("currentPrice", 1.0))
         is_event = random.random() < event_chance
         pct = random.uniform(-0.15, 0.20) if is_event else random.uniform(-0.01, 0.01)
-        new_price = max(0.01, round(price * (1+pct), 2))
-        
+        new_price = max(0.01, round(price * (1 + pct), 2))
+
         history = list(info.get("priceHistory", [price])) + [new_price]
         events = list(info.get("notableEvents", []))
-        
+
         if is_event:
             events.append(f"[{now}] {info.get('name', symbol)} moved {pct:+.1%} to ${new_price:.2f}")
-        
+
         info.update({
             "currentPrice": new_price,
             "priceHistory": history[-max_history:],
-            "notableEvents": events
+            "notableEvents": events,
         })
-        
+
     push_to_firebase(stocks)
 
 def get_prices() -> dict[str, float]:
     current_info = get_stock_info()
-    currentPrices = {symbol: information["currrentPrice"] for symbol, information in current_info.items()}
+    currentPrices = {symbol: information["currentPrice"] for symbol, information in current_info.items()}
     return currentPrices
-    
+
 # if __name__ == "__main__":
 #     init_stocks_in_firebase()

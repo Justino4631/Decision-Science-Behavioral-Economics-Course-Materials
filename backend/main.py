@@ -9,7 +9,6 @@ from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
 from stocks import get_prices, update_stock_prices
 
-
 async def stock_update_loop(interval_seconds: int = 10):
     while True:
         try:
@@ -19,7 +18,6 @@ async def stock_update_loop(interval_seconds: int = 10):
         except Exception as e:
             print(f"Error updating stock prices: {e}")
         await asyncio.sleep(interval_seconds)
-
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -33,7 +31,6 @@ async def lifespan(app: FastAPI):
         except asyncio.CancelledError:
             pass
 
-
 app = FastAPI(lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
@@ -43,8 +40,8 @@ app.add_middleware(
 )
 
 cred = credentials.Certificate("finance-simulation-4784a-firebase-adminsdk-fbsvc-1e1c419ff3.json")
-firebase_admin.initialize_app(cred)
-db = firestore.client()
+main_app = firebase_admin.initialize_app(cred, name="main-app")  # Maybe refactor later to only use one app
+db = firestore.client(app=main_app)
 ph = PasswordHasher()
 
 class User(BaseModel):
