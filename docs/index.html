@@ -9,6 +9,7 @@
     <input type="text" id="usernameInput" placeholder="Enter username here...">
     <input type="text" id="passwordInput" placeholder="Enter password here...">
     <button id="createUserButton">Create User...</button>
+    <button id="logInButton">Log In...</button>
     <script>
         const url = "https://decision-science-behavioral-economics.onrender.com";
         document.getElementById("createUserButton").addEventListener("click", async () => {
@@ -38,6 +39,35 @@
             .catch(err => {
                 console.error(`Something went wrong when creating a user: ${err}`)
             }) 
+        })
+
+        document.getElementById("logInButton").addEventListener("click", async () => {
+            const username = document.getElementById("usernameInput").value || "";
+            const password = document.getElementById("passwordInput").value || "";
+
+            if(username == "" || password == ""){
+                throw new Error("Incomplete account information. Username and password both needed");
+                return;
+            }
+
+            fetch(`${url}/logIn`, {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({username, password})
+            })
+            .then(response => {
+                if(!response.ok){
+                    throw new Error(`Something went wrong when logging in: ${response.status}`)
+                    return
+                }
+                return response.json()
+            })
+            .then(data => {
+                console.log(data)
+            })
+            .catch(err => {
+                console.error(`Something went wrong when logging in: ${err}`)
+            })
         })
     </script>
 </body>

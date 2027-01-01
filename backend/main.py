@@ -4,6 +4,7 @@ from pydantic import BaseModel
 import firebase_admin
 from firebase_admin import credentials, firestore
 from argon2 import PasswordHasher
+from argon2.exceptions import VerifyMismatchError
 
 app = FastAPI()
 app.add_middleware(
@@ -18,7 +19,7 @@ firebase_admin.initialize_app(cred)
 db = firestore.client()
 ph = PasswordHasher()
 
-class CreateUser(BaseModel):
+class User(BaseModel):
     username: str
     password: str
 
@@ -33,8 +34,26 @@ def create_user(username: str, password_hash: str) -> bool:
     })
     return True
 
+def log_in(username: str, password: str) -> tuple:
+    doc = db.collection("users").document(username).get()
+
+    if not doc.exists:
+        return (False, "User does not exist")
+
+    data = doc.to_dict() or {}
+    stored_hash = data.get("password")
+
+    if not stored_hash:
+        return (False, "Password is incorrect")
+
+    try:
+        ph.verify(stored_hash, password)
+        return (True, "Logged in successfully")
+    except VerifyMismatchError:
+        return (False, "Password is incorrect")
+
 @app.post("/createUser", status_code=201)
-def run_create_user(payload: CreateUser):
+def run_create_user(payload: User):
     username = payload.username.strip().lower()
     hashed = ph.hash(payload.password)
 
@@ -42,3 +61,14 @@ def run_create_user(payload: CreateUser):
         raise HTTPException(status_code=409, detail="Username already exists")
 
     return {"created": True, "username": username}
+
+@app.post("/logIn", status_code=200)
+def process_log_in(payload: User):
+    username = payload.username.strip().lower()
+    password = payload.password
+    
+    status = log_in(username, password)
+    if not status[0]:
+        raise HTTPException(status_code=409, detail=f"Either the username or password is incorrect")
+    
+    return {"logged in": True, "username": username}
