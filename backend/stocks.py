@@ -137,5 +137,5 @@ def get_prices() -> dict[str, float]:
     currentPrices = {symbol: information["currrentPrice"] for symbol, information in current_info.items()}
     return currentPrices
     
-if __name__ == "__main__":
-    init_stocks_in_firebase()
+# if __name__ == "__main__":
+#     init_stocks_in_firebase()
