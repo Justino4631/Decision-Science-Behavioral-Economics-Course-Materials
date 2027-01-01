@@ -12,6 +12,12 @@
     <button id="logInButton">Log In...</button>
     <script>
         const url = "https://decision-science-behavioral-economics.onrender.com";
+
+        let usernameID = "";
+        let netWorth = 0;
+        let availableFunds = 0;
+        let investedFunds = 0;
+
         document.getElementById("createUserButton").addEventListener("click", async () => {
             const username = document.getElementById("usernameInput").value || "";
             const password = document.getElementById("passwordInput").value || "";
@@ -35,6 +41,8 @@
             })
             .then(data => {
                 console.log(data)
+                console.log(typeof data)
+                usernameID = username;
             })
             .catch(err => {
                 console.error(`Something went wrong when creating a user: ${err}`)
@@ -64,11 +72,33 @@
             })
             .then(data => {
                 console.log(data)
+                usernameID = username;
             })
             .catch(err => {
                 console.error(`Something went wrong when logging in: ${err}`)
             })
         })
+
+        function getStockPrices(){
+            fetch(`${url}/getPrices`, {
+                method: "GET",
+                headers: {"Content-Type": "application/json"}
+            })
+            .then(response => {
+                if(!response.ok){
+                    throw new Error(`Something went wrong when fetching stock prices: ${response.status}`)
+                }
+                return response.json()
+            })
+            .then(data => {
+                console.log(data)
+            })
+            .catch(err => {
+                console.error(err)
+            })
+        }
+
+        setInterval(getStockPrices, 60_000)
     </script>
 </body>
 </html>

@@ -1,3 +1,5 @@
+import asyncio
+from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -5,8 +7,34 @@ import firebase_admin
 from firebase_admin import credentials, firestore
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
+from stocks import get_prices, update_stock_prices
 
-app = FastAPI()
+
+async def stock_update_loop(interval_seconds: int = 10):
+    while True:
+        try:
+            await asyncio.to_thread(update_stock_prices)
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:
+            print(f"Error updating stock prices: {e}")
+        await asyncio.sleep(interval_seconds)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    task = asyncio.create_task(stock_update_loop(10))
+    try:
+        yield
+    finally:
+        task.cancel()
+        try:
+            await task
+        except asyncio.CancelledError:
+            pass
+
+
+app = FastAPI(lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -66,9 +94,13 @@ def run_create_user(payload: User):
 def process_log_in(payload: User):
     username = payload.username.strip().lower()
     password = payload.password
-    
+
     status = log_in(username, password)
     if not status[0]:
-        raise HTTPException(status_code=409, detail=f"Either the username or password is incorrect")
-    
+        raise HTTPException(status_code=409, detail="Either the username or password is incorrect")
+
     return {"logged in": True, "username": username}
+
+@app.get("/getPrices", status_code=200)
+def process_get_prices():
+    return get_prices()
